@@ -79,6 +79,10 @@ The Broad Street and Market-Frankford Lines have no live tracking from SEPTA, so
 
 Alerts are fetched once a minute for all routes together (about 100 KB each time). Each route's departures are fetched once a minute: two small requests for a bus, trolley, or subway stop, and one for a Regional Rail station pair.
 
+## Troubleshooting
+
+When reporting a problem, attach the entry's diagnostics: under **Settings → Devices & services → SEPTA**, open the entry's menu and choose **Download diagnostics**. It holds the entry's route and stop, the `septa-api` and schedule data versions, the current departures, and the route's alerts, all public SEPTA data.
+
 ## License
 
 MIT. The SEPTA logo in `custom_components/septa/brand/` comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SEPTA.svg), where it's in the public domain; it's a trademark of SEPTA and is used here only to identify the service.
