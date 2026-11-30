@@ -2,7 +2,7 @@
 
 ## Project overview
 
-Home Assistant custom integration (HACS) for SEPTA. Python, wraps the `septa-api` client library (zackwag/septa-api) as HA entities: a service alert binary sensor and a next departure sensor per configured route.
+Home Assistant custom integration (HACS) for SEPTA. Python, wraps the `septa-api` client library (zackwag/septa-api) as HA entities: service alert and long-term problem binary sensors and a next departure sensor per configured route.
 
 ## Setup
 

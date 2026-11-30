@@ -21,11 +21,18 @@ Add the integration again for each route you want to track.
 
 ## Entities
 
-Each device has two entities.
+Each device has three entities.
 
-### Service alert
+### Service alert and Long-term problem
 
-A problem binary sensor that's on while the route has a `WARNING` or `SEVERE` alert, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn it on, but every active alert for the route is listed in its `alerts` attribute with its header, description, severity, effect, and end time.
+Two problem binary sensors split the route's alerts by how long they last:
+
+- **Service alert** covers alerts lasting 30 days or less, like a detour around a crash or a cancelled train.
+- **Long-term problem** covers longer ones and alerts with no end date, like a year-long construction reroute or a closed stop.
+
+Without the split, long-running detours would keep a single alert sensor on for months: on 2026-11-30, 88 of SEPTA's 122 warning and severe route alerts ran a month or longer, 20 of them over a year. With it, "notify me when my route has a problem" can watch **Service alert**, and **Long-term problem** turning on is the heads-up about a lasting change.
+
+Each sensor is on while one of its alerts is `WARNING` or `SEVERE`, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn either on, but every active alert is listed in one sensor's `alerts` attribute with its header, description, severity, effect, and end time.
 
 SEPTA's alerts aren't directional, so both directions of a route show the same alerts. Overnight service alerts (e.g. `B1 OWL`) count toward their daytime route.
 

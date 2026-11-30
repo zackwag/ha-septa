@@ -50,6 +50,9 @@
     "binary_sensor": {
       "service_alert": {
         "name": "Service alert"
+      },
+      "long_term_problem": {
+        "name": "Long-term problem"
       }
     },
     "sensor": {

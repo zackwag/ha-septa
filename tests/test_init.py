@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from datetime import timedelta
 
+import pytest
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_OFF, STATE_ON
 from homeassistant.core import HomeAssistant
@@ -14,6 +15,7 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from septa_api import SeptaConnectionError
 
+from custom_components.septa.binary_sensor import is_long_term
 from custom_components.septa.const import DOMAIN
 from custom_components.septa.coordinator import DATA_ALERTS
 from tests.conftest import make_alert, make_leg, make_stop_departure, make_trip
@@ -135,16 +137,57 @@ async def test_service_alert(hass: HomeAssistant, client):
         "Owl shuttle buses",
         "Stairway closed",
     ]
+    assert _state(hass, "binary_sensor", entry, "long_term_problem").state == STATE_OFF
 
 
-async def test_informational_alerts_leave_sensor_off(hass: HomeAssistant, client):
+async def test_long_alerts_go_to_long_term_problem(hass: HomeAssistant, client):
     client.async_get_alerts.return_value = [
-        make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Reduced parking"),
+        # Like route 17's 2026-27 construction detour.
+        make_alert({"17"}, "WARNING", "DETOUR", "Construction", days=(-75, 290)),
+        make_alert({"17"}, "SEVERE", "MODIFIED_SERVICE", "Stop change", "2", days=(-3, None)),
+        make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Reduced parking", alert_id="3", days=None),
+        make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Short notice", alert_id="4"),
     ]
     entry = await _setup(hass, BUS)
-    state = _state(hass, "binary_sensor", entry, "service_alert")
-    assert state.state == STATE_OFF
-    assert len(state.attributes["alerts"]) == 1
+
+    long_term = _state(hass, "binary_sensor", entry, "long_term_problem")
+    assert long_term.state == STATE_ON
+    assert [a["header"] for a in long_term.attributes["alerts"]] == [
+        "Construction",
+        "Stop change",
+        "Reduced parking",
+    ]
+    assert long_term.attributes["alerts"][1]["end"] is None
+    service = _state(hass, "binary_sensor", entry, "service_alert")
+    assert service.state == STATE_OFF
+    assert [a["header"] for a in service.attributes["alerts"]] == ["Short notice"]
+
+
+async def test_informational_alerts_leave_sensors_off(hass: HomeAssistant, client):
+    client.async_get_alerts.return_value = [
+        make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Reduced parking", days=None),
+        make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Elevator out", alert_id="2"),
+    ]
+    entry = await _setup(hass, BUS)
+    for key in ("service_alert", "long_term_problem"):
+        state = _state(hass, "binary_sensor", entry, key)
+        assert state.state == STATE_OFF
+        assert len(state.attributes["alerts"]) == 1
+
+
+@pytest.mark.parametrize(
+    ("days", "long_term"),
+    [
+        ((-1, 2), False),
+        ((-10, 20), False),  # exactly 30 days is still short-term
+        ((-10, 21), True),
+        ((-400, 1), True),  # nearly over, but a long-running alert all the same
+        ((-1, None), True),  # no end
+        (None, True),  # no period: in effect until SEPTA removes it
+    ],
+)
+def test_is_long_term(days, long_term):
+    assert is_long_term(make_alert(days=days), dt_util.now()) is long_term
 
 
 async def test_entries_share_alerts(hass: HomeAssistant, client):

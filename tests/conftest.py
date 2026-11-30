@@ -37,7 +37,13 @@ def make_alert(
     header: str = "Detour",
     trip_ids: set[str] = frozenset(),
     alert_id: str = "1",
+    days: tuple[float, float] | None = (-1, 2),
 ) -> Alert:
+    """An alert active from `days[0]` to `days[1]` days from now; None for no period.
+
+    The default is a three-day period, i.e. short-term.
+    """
+    now = dt_util.now()
     return Alert(
         id=alert_id,
         route_ids=frozenset(route_ids),
@@ -48,7 +54,14 @@ def make_alert(
         header=header,
         description=f"{header} details",
         url=None,
-        active_periods=(),
+        active_periods=()
+        if days is None
+        else (
+            (
+                now + timedelta(days=days[0]),
+                now + timedelta(days=days[1]) if days[1] is not None else None,
+            ),
+        ),
     )
 
 
