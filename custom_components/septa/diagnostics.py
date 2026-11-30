@@ -19,6 +19,7 @@ async def async_get_config_entry_diagnostics(
     coordinator = entry.runtime_data
     alerts = coordinator.alerts
     route = coordinator.route
+    direction = coordinator.direction.name
     now = dt_util.now()
     return {
         "entry": {"title": entry.title, "unique_id": entry.unique_id, "data": dict(entry.data)},
@@ -39,6 +40,10 @@ async def async_get_config_entry_diagnostics(
         "alerts": {
             "last_update_success": alerts.last_update_success,
             "active_total": len(alerts.data or []),
-            "route": [describe_alert(alert, now) for alert in alerts.for_route(route.id)],
+            "detours_matched": len(alerts.detours),
+            "route": [
+                describe_alert(alert, now, alerts.detours_for(alert, route, direction))
+                for alert in alerts.for_route(route, direction)
+            ],
         },
     }

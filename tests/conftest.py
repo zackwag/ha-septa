@@ -23,6 +23,7 @@ def client() -> Generator[MagicMock]:
     instance.async_get_alerts = AsyncMock(return_value=[])
     instance.async_get_stop_departures = AsyncMock(return_value=[])
     instance.async_get_next_to_arrive = AsyncMock(return_value=[])
+    instance.async_get_detours = AsyncMock(return_value=[])
     with (
         patch("custom_components.septa.SeptaClient", return_value=instance),
         patch("custom_components.septa.config_flow.SeptaClient", return_value=instance),
