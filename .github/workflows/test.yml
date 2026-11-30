@@ -1,15 +1,34 @@
 name: Test
 
 on:
-  push:
-    branches: [main]
   pull_request:
-    branches: [main]
+    branches:
+      - main
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions: {}
 
 jobs:
   test:
-    name: Test
     runs-on: ubuntu-latest
+    name: Test
     steps:
-      - uses: actions/checkout@v7
-      - run: echo "Replace this with real test steps."
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      # Requirements come from manifest.json, the pin Home Assistant installs.
+      - name: Install dependencies
+        run: jq -r '.requirements[]' custom_components/septa/manifest.json | xargs pip install ".[test]"
+
+      - name: Run tests
+        run: pytest

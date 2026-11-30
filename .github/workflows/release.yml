@@ -1,0 +1,24 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Zip custom component
+        run: |
+          cd custom_components/septa
+          zip -r septa.zip .
+
+      - name: Upload release asset
+        uses: softprops/action-gh-release@v3
+        with:
+          files: custom_components/septa/septa.zip
