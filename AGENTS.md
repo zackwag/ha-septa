@@ -7,7 +7,7 @@ Home Assistant custom integration (HACS) for SEPTA. Python, wraps the `septa-api
 ## Setup
 
 ```sh
-pip install .[test]
+jq -r '.requirements[]' custom_components/septa/manifest.json | xargs pip install ".[test]"
 ```
 
 Requires Python >= 3.14, the minimum for current Home Assistant.
@@ -38,6 +38,7 @@ python -m script.hassfest --integration-path /path/to/ha-septa/custom_components
 - One config entry per route: a direction and stop for bus, trolley, and subway, or an origin and destination station for Regional Rail.
 - Departures read cancellations from the shared alerts coordinator, so each entry keeps a listener on it even if its alert entity is disabled.
 - `strings.json` and `translations/en.json` must stay identical.
+- `septa-api` is pinned exactly, and only, in `manifest.json`; Home Assistant never upgrades a requirement the installed version already satisfies, so the pin is how a library release reaches users. Each `septa-api` release opens a `fix(deps): bump septa-api to X` PR here automatically; merging it triggers a release.
 
 ## Commit and PR conventions
 
