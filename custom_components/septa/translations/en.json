@@ -55,6 +55,19 @@
         "name": "Long-term problem"
       }
     },
+    "event": {
+      "alert": {
+        "name": "Alert",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alert_started": "Alert started",
+              "alert_ended": "Alert ended"
+            }
+          }
+        }
+      }
+    },
     "sensor": {
       "next_departure": {
         "name": "Next departure"

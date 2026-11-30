@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
@@ -31,6 +32,7 @@ from .const import (
     DEPARTURE_SCAN_INTERVAL,
     DOMAIN,
     LOGGER,
+    LONG_TERM_ALERT,
 )
 
 DATA_ALERTS: HassKey[SeptaAlertsCoordinator] = HassKey(f"{DOMAIN}_alerts")
@@ -61,6 +63,52 @@ class SeptaAlertsCoordinator(DataUpdateCoordinator[list[Alert]]):
             raise UpdateFailed(f"Error fetching SEPTA alerts: {err}") from err
         now = dt_util.now()
         return [alert for alert in alerts if alert.is_active(now)]
+
+    def for_route(self, route_id: str) -> list[Alert]:
+        """Active alerts for a route, including its overnight service ("B1 OWL")."""
+        return [
+            alert
+            for alert in self.data or []
+            if any(r == route_id or r.startswith(f"{route_id} ") for r in alert.route_ids)
+        ]
+
+
+def current_period(alert: Alert, now: datetime) -> tuple[datetime | None, datetime | None]:
+    """The active period in effect at `now`; (None, None) if the alert has none."""
+    return next(
+        (
+            (start, end)
+            for start, end in alert.active_periods
+            if (start is None or start <= now) and (end is None or now < end)
+        ),
+        (None, None),
+    )
+
+
+def is_long_term(alert: Alert, now: datetime) -> bool:
+    """Whether the alert's current active period runs longer than LONG_TERM_ALERT.
+
+    Open-ended alerts, and alerts with no active period at all (in effect until
+    SEPTA removes them), count as long-term.
+    """
+    start, end = current_period(alert, now)
+    return end is None or end - (start or now) > LONG_TERM_ALERT
+
+
+def describe_alert(alert: Alert, now: datetime) -> dict[str, Any]:
+    """An alert as entity attributes or event data."""
+    end = current_period(alert, now)[1]
+    return {
+        "alert_id": alert.id,
+        "header": alert.header,
+        "description": alert.description,
+        "severity": alert.severity,
+        "effect": alert.effect,
+        "cause": alert.cause,
+        "url": alert.url,
+        "end": end.isoformat() if end else None,
+        "long_term": is_long_term(alert, now),
+    }
 
 
 @dataclass(frozen=True)

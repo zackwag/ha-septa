@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from datetime import datetime
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorDeviceClass, BinarySensorEntity
@@ -11,8 +10,14 @@ from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.util import dt as dt_util
 from septa_api import Alert
 
-from .const import LONG_TERM_ALERT, PROBLEM_SEVERITIES
-from .coordinator import DATA_ALERTS, SeptaAlertsCoordinator, SeptaConfigEntry
+from .const import PROBLEM_SEVERITIES
+from .coordinator import (
+    DATA_ALERTS,
+    SeptaAlertsCoordinator,
+    SeptaConfigEntry,
+    describe_alert,
+    is_long_term,
+)
 from .entity import SeptaEntity
 
 
@@ -31,36 +36,15 @@ async def async_setup_entry(
     )
 
 
-def _current_period(alert: Alert, now: datetime) -> tuple[datetime | None, datetime | None]:
-    """The active period in effect at `now`; (None, None) if the alert has none."""
-    return next(
-        (
-            (start, end)
-            for start, end in alert.active_periods
-            if (start is None or start <= now) and (end is None or now < end)
-        ),
-        (None, None),
-    )
-
-
-def is_long_term(alert: Alert, now: datetime) -> bool:
-    """Whether the alert's current active period runs longer than LONG_TERM_ALERT.
-
-    Open-ended alerts, and alerts with no active period at all (in effect until
-    SEPTA removes them), count as long-term.
-    """
-    start, end = _current_period(alert, now)
-    return end is None or end - (start or now) > LONG_TERM_ALERT
-
-
 class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
     """On while the route has a warning or severe alert of one duration class.
 
     "Service alert" covers alerts lasting up to LONG_TERM_ALERT, like a crash
     detour or a cancelled train; "Long-term problem" covers longer ones, like a
     year-long construction reroute, so they don't keep the first one on for
-    months. SEPTA's route alerts aren't directional, so both directions of a
-    route show the same alerts.
+    months. To be told about each new alert, even while one of these is already
+    on, use the alert event entity. SEPTA's route alerts aren't directional, so
+    both directions of a route show the same alerts.
     """
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
@@ -82,12 +66,8 @@ class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
         now = dt_util.now()
         return [
             alert
-            for alert in self.coordinator.data or []
-            # Overnight service has its own route IDs ("B1 OWL", "L1 OWL").
-            if any(
-                r == self._route_id or r.startswith(f"{self._route_id} ") for r in alert.route_ids
-            )
-            and is_long_term(alert, now) == self._long_term
+            for alert in self.coordinator.for_route(self._route_id)
+            if is_long_term(alert, now) == self._long_term
         ]
 
     @property
@@ -99,17 +79,4 @@ class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Every active alert of this duration class, including informational ones."""
         now = dt_util.now()
-        return {
-            "alerts": [
-                {
-                    "header": alert.header,
-                    "description": alert.description,
-                    "severity": alert.severity,
-                    "effect": alert.effect,
-                    "cause": alert.cause,
-                    "url": alert.url,
-                    "end": end.isoformat() if (end := _current_period(alert, now)[1]) else None,
-                }
-                for alert in self._route_alerts()
-            ]
-        }
+        return {"alerts": [describe_alert(alert, now) for alert in self._route_alerts()]}

@@ -21,7 +21,7 @@ Add the integration again for each route you want to track.
 
 ## Entities
 
-Each device has three entities.
+Each device has four entities.
 
 ### Service alert and Long-term problem
 
@@ -35,6 +35,30 @@ Without the split, long-running detours would keep a single alert sensor on for 
 Each sensor is on while one of its alerts is `WARNING` or `SEVERE`, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn either on, but every active alert is listed in one sensor's `alerts` attribute with its header, description, severity, effect, and end time.
 
 SEPTA's alerts aren't directional, so both directions of a route show the same alerts. Overnight service alerts (e.g. `B1 OWL`) count toward their daytime route.
+
+These sensors only change when they flip between off and on, so a second alert on a route that already has one doesn't trigger anything. To be told about every new alert, use the alert event below.
+
+### Alert
+
+An event entity that fires `alert_started` when a new alert for the route appears and `alert_ended` when one goes away, with the alert's `header`, `description`, `severity`, `effect`, `end`, and `long_term` as event data. It fires for each alert even while others are active, so it catches a new long-term closure on a route with a year-long detour already in place. Alerts already active when Home Assistant starts are recorded without firing, so a restart doesn't replay them; an alert that starts and ends while Home Assistant is down is missed.
+
+For example, to be notified of each new long-term change on a route:
+
+```yaml
+triggers:
+  - trigger: state
+    entity_id: event.17_southbound_jfk_blvd_15th_st_alert
+conditions:
+  - condition: template
+    value_template: >-
+      {{ trigger.to_state.attributes.event_type == 'alert_started'
+         and trigger.to_state.attributes.long_term }}
+actions:
+  - action: notify.notify
+    data:
+      title: "Route 17: {{ trigger.to_state.attributes.header }}"
+      message: "{{ trigger.to_state.attributes.description }}"
+```
 
 ### Next departure
 

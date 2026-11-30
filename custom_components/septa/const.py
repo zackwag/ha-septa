@@ -8,7 +8,7 @@ from homeassistant.const import Platform
 DOMAIN = "septa"
 LOGGER = logging.getLogger(__package__)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
 CONF_ROUTE_ID = "route_id"
 CONF_DIRECTION_ID = "direction_id"

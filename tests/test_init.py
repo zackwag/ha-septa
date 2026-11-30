@@ -15,9 +15,8 @@ from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from septa_api import SeptaConnectionError
 
-from custom_components.septa.binary_sensor import is_long_term
 from custom_components.septa.const import DOMAIN
-from custom_components.septa.coordinator import DATA_ALERTS
+from custom_components.septa.coordinator import DATA_ALERTS, is_long_term
 from tests.conftest import make_alert, make_leg, make_stop_departure, make_trip
 
 BUS = {"route_id": "17", "direction_id": 1, "stop_id": "17842"}
@@ -144,7 +143,9 @@ async def test_long_alerts_go_to_long_term_problem(hass: HomeAssistant, client):
     client.async_get_alerts.return_value = [
         # Like route 17's 2026-27 construction detour.
         make_alert({"17"}, "WARNING", "DETOUR", "Construction", days=(-75, 290)),
-        make_alert({"17"}, "SEVERE", "MODIFIED_SERVICE", "Stop change", "2", days=(-3, None)),
+        make_alert(
+            {"17"}, "SEVERE", "MODIFIED_SERVICE", "Stop change", alert_id="2", days=(-3, None)
+        ),
         make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Reduced parking", alert_id="3", days=None),
         make_alert({"17"}, "INFO", "UNKNOWN_EFFECT", "Short notice", alert_id="4"),
     ]
