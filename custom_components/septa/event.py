@@ -38,19 +38,25 @@ class SeptaAlertEvent(SeptaEntity[SeptaAlertsCoordinator], EventEntity):
         """Initialize the event entity."""
         super().__init__(coordinator, entry, "alert")
         self._attr_event_types = [EVENT_ALERT_STARTED, EVENT_ALERT_ENDED]
-        self._route_id = entry.runtime_data.route.id
+        self._route = entry.runtime_data.route
+        self._direction = entry.runtime_data.direction.name
         self._known: dict[str, Alert] = {}
 
     async def async_added_to_hass(self) -> None:
         """Record the alerts already active, without firing for them."""
         await super().async_added_to_hass()
-        self._known = {alert.id: alert for alert in self.coordinator.for_route(self._route_id)}
+        self._known = self._route_alerts()
+
+    def _route_alerts(self) -> dict[str, Alert]:
+        return {
+            alert.id: alert for alert in self.coordinator.for_route(self._route, self._direction)
+        }
 
     @callback
     def _handle_coordinator_update(self) -> None:
         # A failed fetch keeps the coordinator's previous data, so it can't
         # look like every alert ending.
-        current = {alert.id: alert for alert in self.coordinator.for_route(self._route_id)}
+        current = self._route_alerts()
         now = dt_util.now()
         changes = [(EVENT_ALERT_STARTED, current[i]) for i in current.keys() - self._known.keys()]
         changes += [
@@ -58,7 +64,8 @@ class SeptaAlertEvent(SeptaEntity[SeptaAlertsCoordinator], EventEntity):
         ]
         self._known = current
         for event_type, alert in changes:
-            self._trigger_event(event_type, describe_alert(alert, now))
+            detours = self.coordinator.detours_for(alert, self._route, self._direction)
+            self._trigger_event(event_type, describe_alert(alert, now, detours))
             # One state write per event, so each reaches automations.
             self.async_write_ha_state()
         if not changes:

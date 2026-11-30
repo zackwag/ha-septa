@@ -36,9 +36,9 @@ Two problem binary sensors split the route's alerts by how long they last:
 
 Without the split, long-running detours would keep a single alert sensor on for months: on 2026-11-30, 88 of SEPTA's 122 warning and severe route alerts ran a month or longer, 20 of them over a year. With it, "notify me when my route has a problem" can watch **Service alert**, and **Long-term problem** turning on is the heads-up about a lasting change.
 
-Each sensor is on while one of its alerts is `WARNING` or `SEVERE`, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn either on, but every active alert is listed in one sensor's `alerts` attribute with its `alert_id`, `header`, `description`, `severity`, `effect`, `cause`, `url`, `end`, and `long_term`.
+Each sensor is on while one of its alerts is `WARNING` or `SEVERE`, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn either on, but every active alert is listed in one sensor's `alerts` attribute with its `alert_id`, `header`, `description`, `severity`, `effect`, `cause`, `url`, `end`, `long_term`, and `detours`.
 
-SEPTA's alerts aren't directional, so both directions of a route show the same alerts. Overnight service alerts (e.g. `B1 OWL`) count toward their daytime route.
+SEPTA's alerts don't say which direction they affect, but its detour feed (fetched along with alerts, about 7 KB compressed) does, so a bus or trolley detour shows only on the direction it affects, with a `detours` list of where it runs, e.g. Northbound from 11th St & Snyder Ave to 11th St & Moore. Other alerts, and detours SEPTA lists for both directions, show on both. Overnight service alerts (e.g. `B1 OWL`) count toward their daytime route.
 
 These sensors only change when they flip between off and on, so a second alert on a route that already has one doesn't trigger anything. To be told about every new alert, use the alert event below.
 

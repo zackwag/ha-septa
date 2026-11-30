@@ -16,11 +16,13 @@ from homeassistant.util.hass_dict import HassKey
 from septa_api import (
     Alert,
     Catalog,
+    Detour,
     Route,
     RouteDirection,
     SeptaClient,
     SeptaError,
     cancelled_trains,
+    match_detours,
 )
 
 from .const import (
@@ -56,6 +58,9 @@ class SeptaAlertsCoordinator(DataUpdateCoordinator[list[Alert]]):
         self.client = client
         # Entries set up together at startup share the first fetch.
         self.first_refresh_lock = asyncio.Lock()
+        # Detours matched to DETOUR alerts, by alert ID; they add the direction
+        # alerts lack.
+        self.detours: dict[str, list[Detour]] = {}
 
     async def _async_update_data(self) -> list[Alert]:
         try:
@@ -63,14 +68,45 @@ class SeptaAlertsCoordinator(DataUpdateCoordinator[list[Alert]]):
         except SeptaError as err:
             raise UpdateFailed(f"Error fetching SEPTA alerts: {err}") from err
         now = dt_util.now()
-        return [alert for alert in alerts if alert.is_active(now)]
+        active = [alert for alert in alerts if alert.is_active(now)]
+        try:
+            self.detours = match_detours(active, await self.client.async_get_detours())
+        except SeptaError as err:
+            # Detours only narrow alerts to a direction, so keep the last ones
+            # rather than failing the alerts.
+            LOGGER.debug("Error fetching SEPTA detours, keeping the last ones: %s", err)
+        return active
 
-    def for_route(self, route_id: str) -> list[Alert]:
-        """Active alerts for a route, including its overnight service ("B1 OWL")."""
+    def detours_for(self, alert: Alert, route: Route, direction: str | None = None) -> list[Detour]:
+        """The alert's detours on this route, in directions the route has.
+
+        With a direction, just its detours if it has any. A detour in a
+        direction the catalog doesn't know for the route (e.g. "Loop") is
+        ignored, so it can't hide an alert from every direction.
+        """
+        names = {d.name for d in route.directions}
+        detours = [
+            d
+            for d in self.detours.get(alert.id, [])
+            if d.route_id == route.id and d.direction in names
+        ]
+        return [d for d in detours if d.direction == direction] or detours
+
+    def for_route(self, route: Route, direction: str | None = None) -> list[Alert]:
+        """Active alerts for a route, including its overnight service ("B1 OWL").
+
+        With a direction, a detour SEPTA lists only for the route's other
+        direction is left out; alerts without a matched detour apply to both.
+        """
         return [
             alert
             for alert in self.data or []
-            if any(r == route_id or r.startswith(f"{route_id} ") for r in alert.route_ids)
+            if any(r == route.id or r.startswith(f"{route.id} ") for r in alert.route_ids)
+            and (
+                direction is None
+                or not (detours := self.detours_for(alert, route))
+                or any(d.direction == direction for d in detours)
+            )
         ]
 
 
@@ -96,8 +132,10 @@ def is_long_term(alert: Alert, now: datetime) -> bool:
     return end is None or end - (start or now) > LONG_TERM_ALERT
 
 
-def describe_alert(alert: Alert, now: datetime) -> dict[str, Any]:
-    """An alert as entity attributes or event data."""
+def describe_alert(
+    alert: Alert, now: datetime, detours: list[Detour] | None = None
+) -> dict[str, Any]:
+    """An alert as entity attributes or event data, with where its detours run."""
     end = current_period(alert, now)[1]
     return {
         "alert_id": alert.id,
@@ -109,6 +147,10 @@ def describe_alert(alert: Alert, now: datetime) -> dict[str, Any]:
         "url": alert.url,
         "end": end.isoformat() if end else None,
         "long_term": is_long_term(alert, now),
+        "detours": [
+            {"direction": d.direction, "from": d.start_location, "to": d.end_location}
+            for d in detours or []
+        ],
     }
 
 

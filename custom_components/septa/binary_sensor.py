@@ -43,8 +43,9 @@ class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
     detour or a cancelled train; "Long-term problem" covers longer ones, like a
     year-long construction reroute, so they don't keep the first one on for
     months. To be told about each new alert, even while one of these is already
-    on, use the alert event entity. SEPTA's route alerts aren't directional, so
-    both directions of a route show the same alerts.
+    on, use the alert event entity. Detours SEPTA lists for only the other
+    direction are left out; other alerts aren't directional, so both
+    directions of a route show them.
     """
 
     _attr_device_class = BinarySensorDeviceClass.PROBLEM
@@ -59,14 +60,15 @@ class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, entry, key)
-        self._route_id = entry.runtime_data.route.id
+        self._route = entry.runtime_data.route
+        self._direction = entry.runtime_data.direction.name
         self._long_term = long_term
 
     def _route_alerts(self) -> list[Alert]:
         now = dt_util.now()
         return [
             alert
-            for alert in self.coordinator.for_route(self._route_id)
+            for alert in self.coordinator.for_route(self._route, self._direction)
             if is_long_term(alert, now) == self._long_term
         ]
 
@@ -79,4 +81,11 @@ class SeptaAlertSensor(SeptaEntity[SeptaAlertsCoordinator], BinarySensorEntity):
     def extra_state_attributes(self) -> dict[str, Any]:
         """Every active alert of this duration class, including informational ones."""
         now = dt_util.now()
-        return {"alerts": [describe_alert(alert, now) for alert in self._route_alerts()]}
+        return {
+            "alerts": [
+                describe_alert(
+                    alert, now, self.coordinator.detours_for(alert, self._route, self._direction)
+                )
+                for alert in self._route_alerts()
+            ]
+        }
