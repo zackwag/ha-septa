@@ -1,123 +1,53 @@
-# repo-template
+# SEPTA for Home Assistant
 
-Starter template for new zackwag repos. Handles the things a GitHub
-"template repository" can't carry over on its own: branch protection,
-squash-merge-only, and Conventional Commits enforcement.
+Home Assistant integration for [SEPTA](https://www.septa.org/): service alerts and next departures for Regional Rail, subway, trolley, and bus routes. Built on [`septa-api`](https://github.com/zackwag/septa-api). Not affiliated with SEPTA.
 
-## Usage
+## Installation
 
-1. Create the new repo from this template:
-   ```
-   gh repo create OWNER/NEW-REPO --template zackwag/repo-template --public
-   ```
-2. Clone it, then run the setup script once from inside it:
-   ```
-   ./scripts/configure-repo.sh
-   ```
-   This applies to the new repo's default branch:
-   - Squash merge only (merge commits and rebase merging disabled), with
-     the PR title always used as the squash commit message
-   - "Conventional Commits" required as a status check (see below)
-   - Branch protection: no force pushes, no deletions, enforced for admins too
-   - No required PR review (matches the account-wide default)
+1. In HACS, add `https://github.com/zackwag/ha-septa` as a custom repository of type **Integration**.
+1. Install **SEPTA** and restart Home Assistant.
+1. Go to **Settings → Devices & services → Add integration → SEPTA**.
 
-   If the repo has other CI, pass the job name(s) to also require as status
-   checks — for example, the two lint jobs described below:
-   ```
-   ./scripts/configure-repo.sh OWNER/NEW-REPO "ShellCheck" "actionlint"
-   ```
+No account or API key is needed.
 
-3. Give release-please a personal access token (fine-grained, with
-   read/write access to the repo's contents and pull requests):
-   ```
-   gh secret set RELEASE_PLEASE_TOKEN -R OWNER/NEW-REPO
-   ```
-   The setup script warns if it's missing. See [Releases](#releases) for
-   why `GITHUB_TOKEN` won't do.
+## Setup
 
-4. Delete or replace `.github/workflows/test.yml` — it's just a placeholder
-   showing the "Test" job name convention used elsewhere in the account.
+Each time you add the integration, you set up one route as its own device:
 
-## Conventional Commits
+- **Bus, trolley, subway:** pick the route, a direction, then the stop you board at, e.g. "B1 Northbound · Tasker-Morris".
+- **Regional Rail:** pick the line, the station you leave from, then where you're going, e.g. "Paoli/Thorndale Line: Wayne → Suburban Station". The direction follows from the two stations, and trains on any line between them count.
 
-`.github/workflows/conventional-commits.yml` enforces
-[Conventional Commits](https://www.conventionalcommits.org) formatting
-(`feat:`, `fix:`, `chore:`, etc.) on whatever actually lands on the default
-branch:
+Add the integration again for each route you want to track.
 
-- On a PR, it lints the **PR title** — since squash merges use the PR title
-  as the commit message, that's what ends up in history.
-- On a direct push to `main`/`master` (no PR), it lints the **commit
-  message** instead, so pushing straight to the default branch still works
-  as long as the message follows the format.
+## Entities
 
-Both paths report under the same "Conventional Commits" check name, so
-either one satisfies the required status check set by the setup script.
+Each device has two entities.
 
-## Linting
+### Service alert
 
-`.github/workflows/lint.yml` lints the template's own content on every push
-and PR to `main`:
+A problem binary sensor that's on while the route has a `WARNING` or `SEVERE` alert, such as a detour, shuttle bus, or station closure. Informational notices (parking, elevator outages, delay notes) don't turn it on, but every active alert for the route is listed in its `alerts` attribute with its header, description, severity, effect, and end time.
 
-- **ShellCheck** on everything under `scripts/`
-- **actionlint** on the workflow files under `.github/workflows/`
+SEPTA's alerts aren't directional, so both directions of a route show the same alerts. Overnight service alerts (e.g. `B1 OWL`) count toward their daytime route.
 
-Both are separate jobs so either can be required as its own status check
-(see the setup script usage above). Neither is required by default —
-`configure-repo.sh` only requires "Conventional Commits" unless you pass
-additional job names.
+### Next departure
 
-## Releases
+A timestamp sensor for when the next running trip leaves, including any live delay. Cancelled trips and trips whose time has passed are skipped.
 
-`.github/workflows/release-please.yml` runs
-[release-please](https://github.com/googleapis/release-please) on every push
-to `main`: it keeps a release PR up to date from Conventional Commits, and on
-merge tags a GitHub Release and updates `CHANGELOG.md`.
+| Attribute | Meaning |
+| --- | --- |
+| `realtime` | `true` if the time is a live prediction, `false` if it's the timetable |
+| `scheduled` / `delay_minutes` | The timetable time and the live delay, if any |
+| `destination` | Where a bus, trolley, or subway trip is headed |
+| `line` / `arrives` / `connection_station` | Regional Rail: the train's line, arrival at your destination, and transfer station |
+| `cancellation_note` | SEPTA's text for a train cancelled for only part of its run |
+| `upcoming` | The next five departures, cancelled ones included and flagged |
 
-- `release-please-config.json` defaults to `release-type: simple` (no
-  package manifest assumed) with `include-component-in-tag: false`, so tags
-  are plain `vX.Y.Z` rather than `<component>-vX.Y.Z`. Change `release-type`
-  (e.g. to `node`) if the repo has a package manifest release-please should
-  bump.
-- `.release-please-manifest.json` starts at `0.0.0` and `initial-version` is
-  `0.1.0`, so a new repo's first release is `v0.1.0` with an empty
-  changelog before it. The template keeps them that way by not releasing
-  itself: the job is skipped when the repo is a template.
-- It runs with the `RELEASE_PLEASE_TOKEN` secret, not `GITHUB_TOKEN`.
-  GitHub doesn't start other workflows for events `GITHUB_TOKEN` creates, so
-  with it a workflow on `release` or a tag push (like a Docker Hub publish)
-  never runs, and the release PR's checks never report, which blocks merging
-  it while "Conventional Commits" is required.
-- For an npm package, add a `publish-npm` job gated on this workflow's
-  `release_created` output (see e.g. homebridge-somneo's workflow for the
-  pattern) to publish on release. `tag_name` is exposed too.
+The Broad Street and Market-Frankford Lines have no live tracking from SEPTA, so their times always come from the timetable and `realtime` is `false`.
 
-## Dependabot
+## Data and polling
 
-`.github/dependabot.yml` checks the workflows' actions weekly, so a new
-repo doesn't start out pinned to whatever versions the template had. Add
-an entry for each package ecosystem the repo uses (`gomod`, `pip`, `npm`,
-`docker`, ...).
+Alerts are fetched once a minute for all routes together (about 100 KB each time). Each route's departures are fetched once a minute: two small requests for a bus, trolley, or subway stop, and one for a Regional Rail station pair.
 
-## Note on private repos
+## License
 
-Branch protection is a GitHub Pro feature for private repositories on
-personal accounts (this account is on Free). For a private repo, the script
-will still apply squash-merge-only but skip branch protection with a clear
-message. Public repos aren't affected by this limit.
-
-## Publishing a Docker image
-
-For a repo that ships a container, copy
-[phila-trashday's `release.yml`](https://github.com/zackwag/phila-trashday/blob/main/.github/workflows/release.yml)
-and change `IMAGE_NAME`. On each published release it builds
-`linux/amd64` and `linux/arm64` images and pushes them to Docker Hub tagged
-with the version, `major.minor` and `latest`. It needs the
-`DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` secrets, and it only runs if
-release-please publishes the release with `RELEASE_PLEASE_TOKEN` (see
-[Releases](#releases)). If a run fails, or a release went out without
-triggering it, rebuild that release by hand:
-
-```sh
-gh workflow run release.yml -f tag=v0.1.0
-```
+MIT

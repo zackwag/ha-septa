@@ -1,0 +1,61 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Choose a route",
+        "description": "Pick a Regional Rail line, or a bus, trolley, or subway route.",
+        "data": {
+          "route_id": "Route"
+        }
+      },
+      "direction": {
+        "title": "Choose a direction",
+        "description": "Which direction of {route} to track.",
+        "data": {
+          "direction_id": "Direction"
+        }
+      },
+      "stop": {
+        "title": "Choose a stop",
+        "description": "Departures of {route} from this stop. The Broad Street and Market-Frankford Lines have no live tracking, so their times come from the timetable.",
+        "data": {
+          "stop_id": "Stop"
+        }
+      },
+      "origin": {
+        "title": "Departing from",
+        "description": "The {route} station you leave from.",
+        "data": {
+          "origin_stop_id": "From"
+        }
+      },
+      "destination": {
+        "title": "Going to",
+        "description": "Where you're going from {origin}. Trains on any line between the two stations count.",
+        "data": {
+          "destination_stop_id": "To"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Unable to connect to SEPTA. Please try again later.",
+      "invalid_stop": "SEPTA doesn't recognize this stop or station.",
+      "unknown": "An unexpected error occurred."
+    },
+    "abort": {
+      "already_configured": "This route and stop are already configured."
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "service_alert": {
+        "name": "Service alert"
+      }
+    },
+    "sensor": {
+      "next_departure": {
+        "name": "Next departure"
+      }
+    }
+  }
+}
