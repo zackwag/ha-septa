@@ -50,4 +50,4 @@ Alerts are fetched once a minute for all routes together (about 100 KB each time
 
 ## License
 
-MIT
+MIT. The SEPTA logo in `custom_components/septa/brand/` comes from [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:SEPTA.svg), where it's in the public domain; it's a trademark of SEPTA and is used here only to identify the service.
