@@ -8,7 +8,7 @@ from homeassistant.const import Platform
 DOMAIN = "septa"
 LOGGER = logging.getLogger(__package__)
 
-PLATFORMS = [Platform.BINARY_SENSOR, Platform.SENSOR]
+PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
 CONF_ROUTE_ID = "route_id"
 CONF_DIRECTION_ID = "direction_id"
@@ -23,6 +23,13 @@ DEPARTURE_SCAN_INTERVAL = timedelta(minutes=1)
 # UNKNOWN_SEVERITY) are standing notices like parking or elevator outages that
 # would otherwise keep it on for months; they're still listed in its attributes.
 PROBLEM_SEVERITIES = frozenset({"WARNING", "SEVERE"})
+
+# Alerts whose current period runs longer than this go to the "Long-term problem"
+# sensor instead of "Service alert". On 2026-11-30, 32 of 122 warning/severe route
+# alerts lasted two weeks or less (crashes, contractors), only 2 lasted 2-4 weeks,
+# and 88 ran a month to over a year or had no end (construction reroutes, stop
+# closures) and would have kept "Service alert" on for months.
+LONG_TERM_ALERT = timedelta(days=30)
 
 # Departures listed in the next-departure sensor's attributes.
 UPCOMING_DEPARTURES = 5
