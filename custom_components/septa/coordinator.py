@@ -158,7 +158,7 @@ class SeptaDeparturesCoordinator(DataUpdateCoordinator[list[Departure]]):
         self.direction: RouteDirection = next(
             d for d in self.route.directions if d.id == entry.data[CONF_DIRECTION_ID]
         )
-        self._catalog = catalog
+        self.catalog = catalog
 
     @property
     def is_rail(self) -> bool:
@@ -200,8 +200,8 @@ class SeptaDeparturesCoordinator(DataUpdateCoordinator[list[Departure]]):
     async def _rail_departures(self, alerts: list[Alert]) -> list[Departure]:
         data = self.config_entry.data
         trips = await self.alerts.client.async_get_next_to_arrive(
-            self._catalog.stops[data[CONF_ORIGIN_STOP_ID]],
-            self._catalog.stops[data[CONF_DESTINATION_STOP_ID]],
+            self.catalog.stops[data[CONF_ORIGIN_STOP_ID]],
+            self.catalog.stops[data[CONF_DESTINATION_STOP_ID]],
             cancelled_trains=cancelled_trains(alerts),
         )
         departures = []

@@ -1,0 +1,17 @@
+{
+  "entity": {
+    "event": {
+      "alert": {
+        "default": "mdi:alert-circle-outline",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "alert_started": "mdi:alert-circle",
+              "alert_ended": "mdi:check-circle-outline"
+            }
+          }
+        }
+      }
+    }
+  }
+}

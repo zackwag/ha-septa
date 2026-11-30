@@ -14,6 +14,9 @@ from .const import UPCOMING_DEPARTURES
 from .coordinator import Departure, SeptaConfigEntry, SeptaDeparturesCoordinator
 from .entity import SeptaEntity
 
+# GTFS route_type: 0 trolley, 1 subway, 2 Regional Rail, 3 bus, 11 trackless trolley.
+_MODE_ICONS = {0: "mdi:tram", 1: "mdi:subway-variant", 2: "mdi:train"}
+
 
 async def async_setup_entry(
     hass: HomeAssistant,
@@ -36,6 +39,8 @@ class SeptaNextDepartureSensor(SeptaEntity[SeptaDeparturesCoordinator], SensorEn
     def __init__(self, coordinator: SeptaDeparturesCoordinator, entry: SeptaConfigEntry) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, entry, "next_departure")
+        # Per mode, which one translation key's icon can't express.
+        self._attr_icon = _MODE_ICONS.get(coordinator.route.route_type, "mdi:bus")
 
     def _upcoming(self) -> list[Departure]:
         # SEPTA keeps listing some trains after they were due (e.g. a cancelled
