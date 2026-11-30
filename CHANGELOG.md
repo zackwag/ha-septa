@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/zackwag/ha-septa/compare/v0.3.0...v0.4.0) (2026-11-30)
+
+
+### Features
+
+* show bus and trolley detours only on the direction they affect ([#11](https://github.com/zackwag/ha-septa/issues/11)) ([088f027](https://github.com/zackwag/ha-septa/commit/088f027bfce36d553b4729f518673b29499c6149))
+
+
+### Performance Improvements
+
+* poll SEPTA alerts every 5 minutes instead of every minute ([#10](https://github.com/zackwag/ha-septa/issues/10)) ([dc0124a](https://github.com/zackwag/ha-septa/commit/dc0124a73badaf9d85fb7983bff5f8024b7aa1ca))
+
 ## [0.3.0](https://github.com/zackwag/ha-septa/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
