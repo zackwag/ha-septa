@@ -19,7 +19,11 @@ CONF_STOP_ID = "stop_id"
 CONF_ORIGIN_STOP_ID = "origin_stop_id"
 CONF_DESTINATION_STOP_ID = "destination_stop_id"
 
-ALERT_SCAN_INTERVAL = timedelta(minutes=1)
+# The alerts feed is ~103 KB uncompressed and SEPTA regenerates it every 30 s,
+# so conditional requests never return 304: every poll is a full download.
+# Every 5 minutes is ~30 MB/day instead of ~150 MB/day at one a minute; alerts
+# and cancellations are usually posted well before they matter.
+ALERT_SCAN_INTERVAL = timedelta(minutes=5)
 DEPARTURE_SCAN_INTERVAL = timedelta(minutes=1)
 
 # Severities that turn the service alert binary sensor on. Lower ones (INFO,

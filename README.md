@@ -84,7 +84,7 @@ The Broad Street and Market-Frankford Lines have no live tracking from SEPTA, so
 
 ## Data and polling
 
-Alerts are fetched once a minute for all routes together (about 100 KB each time). Each route's departures are fetched once a minute: two small requests for a bus, trolley, or subway stop, and one for a Regional Rail station pair.
+Alerts are fetched every 5 minutes for all routes together, about 100 KB each time, so a new alert or cancellation can take up to 5 minutes to appear. SEPTA's alert feed can't be fetched only when it changes, so polling it every minute would cost about 150 MB a day; every 5 minutes is about 30 MB. Each route's departures are fetched once a minute: two small requests for a bus, trolley, or subway stop, and one for a Regional Rail station pair.
 
 ## Troubleshooting
 
