@@ -43,7 +43,8 @@
       "unknown": "An unexpected error occurred."
     },
     "abort": {
-      "already_configured": "This route and stop are already configured."
+      "already_configured": "Another SEPTA device already tracks this route and stop.",
+      "reconfigure_successful": "The route was updated."
     }
   },
   "entity": {
@@ -72,6 +73,12 @@
       "next_departure": {
         "name": "Next departure"
       }
+    }
+  },
+  "issues": {
+    "route_unavailable": {
+      "title": "SEPTA route no longer available: {title}",
+      "description": "SEPTA's current schedule data no longer has {missing}, which **{title}** uses, so it can't be set up. SEPTA sometimes renames or drops routes and stops. Go to **Settings → Devices & services → SEPTA**, open this entry's menu, and choose **Reconfigure** to pick a current route and stop, or delete the entry."
     }
   }
 }

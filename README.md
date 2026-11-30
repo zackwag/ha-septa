@@ -19,9 +19,9 @@ Each time you add the integration, you set up one route as its own device:
 - **Bus, trolley, subway:** pick the route, a direction, then the stop you board at, e.g. "B1 Northbound · Tasker-Morris".
 - **Regional Rail:** pick the line, the station you leave from, then where you're going, e.g. "Paoli/Thorndale Line: Wayne → Suburban Station". The direction follows from the two stations, and trains on any line between them count.
 
-Add the integration again for each route you want to track. To change a route's direction, stop, or stations, delete its device and add it again; there's no option to edit one in place.
+Add the integration again for each route you want to track. To change a route, direction, stop, or stations later, open the entry's menu under **Settings → Devices & services → SEPTA** and choose **Reconfigure**; its entities, history, and automations carry over.
 
-The route, direction, and stop lists come from SEPTA's published schedule data, bundled with [`septa-api`](https://github.com/zackwag/septa-api). A route or stop SEPTA adds shows up after the next update of this integration.
+The route, direction, and stop lists come from SEPTA's published schedule data, bundled with [`septa-api`](https://github.com/zackwag/septa-api). A route or stop SEPTA adds shows up after the next update of this integration. If SEPTA renames or drops a route or stop you use, Home Assistant shows a repair asking you to reconfigure it.
 
 ## Entities
 

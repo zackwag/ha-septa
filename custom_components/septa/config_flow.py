@@ -7,7 +7,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectOptionDict,
@@ -67,6 +67,12 @@ class SeptaConfigFlow(ConfigFlow, domain=DOMAIN):
         self._direction: RouteDirection | None = None
         self._origin: str | None = None
 
+    async def async_step_reconfigure(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Change an entry's route, direction, stop, or stations, keeping its entities."""
+        return await self.async_step_user()
+
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Pick a route."""
         if self._catalog is None:
@@ -110,13 +116,13 @@ class SeptaConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             stop_id = user_input[CONF_STOP_ID]
-            await self.async_set_unique_id(f"{route.id}_{direction.id}_{stop_id}")
-            self._abort_if_unique_id_configured()
+            if duplicate := await self._claim_unique_id(f"{route.id}_{direction.id}_{stop_id}"):
+                return duplicate
             errors = await self._validate(
                 lambda client: client.async_get_stop_departures(stop_id, route.id, results=1)
             )
             if not errors:
-                return self.async_create_entry(
+                return self._finish(
                     title=f"{route.short_name} {direction.name} · {stops[stop_id]}",
                     data={
                         CONF_ROUTE_ID: route.id,
@@ -171,15 +177,15 @@ class SeptaConfigFlow(ConfigFlow, domain=DOMAIN):
         errors: dict[str, str] = {}
         if user_input is not None:
             destination = user_input[CONF_DESTINATION_STOP_ID]
-            await self.async_set_unique_id(f"{route.id}_{origin}_{destination}")
-            self._abort_if_unique_id_configured()
+            if duplicate := await self._claim_unique_id(f"{route.id}_{origin}_{destination}"):
+                return duplicate
             errors = await self._validate(
                 lambda client: client.async_get_next_to_arrive(
                     stops[origin], stops[destination], results=1
                 )
             )
             if not errors:
-                return self.async_create_entry(
+                return self._finish(
                     title=f"{route.long_name}: {stops[origin]} → {stops[destination]}",
                     data={
                         CONF_ROUTE_ID: route.id,
@@ -201,6 +207,31 @@ class SeptaConfigFlow(ConfigFlow, domain=DOMAIN):
             description_placeholders={"origin": stops[origin]},
             errors=errors,
         )
+
+    async def _claim_unique_id(self, unique_id: str) -> ConfigFlowResult | None:
+        """Set the flow's unique ID; an abort if another entry already tracks it.
+
+        Reconfiguring an entry onto its own route and stop isn't a duplicate.
+        """
+        await self.async_set_unique_id(unique_id)
+        if self.source != SOURCE_RECONFIGURE:
+            self._abort_if_unique_id_configured()
+            return None
+        current = self._get_reconfigure_entry()
+        if any(
+            e.unique_id == unique_id and e.entry_id != current.entry_id
+            for e in self._async_current_entries(include_ignore=False)
+        ):
+            return self.async_abort(reason="already_configured")
+        return None
+
+    def _finish(self, title: str, data: dict[str, Any]) -> ConfigFlowResult:
+        """Create the entry, or update the one being reconfigured and reload it."""
+        if self.source == SOURCE_RECONFIGURE:
+            return self.async_update_reload_and_abort(
+                self._get_reconfigure_entry(), unique_id=self.unique_id, title=title, data=data
+            )
+        return self.async_create_entry(title=title, data=data)
 
     async def _validate(self, call: Callable[[SeptaClient], Awaitable[Any]]) -> dict[str, str]:
         """Make one request so a bad stop or an outage shows up now, not after setup."""

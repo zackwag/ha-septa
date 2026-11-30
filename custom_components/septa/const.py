@@ -10,6 +10,9 @@ LOGGER = logging.getLogger(__package__)
 
 PLATFORMS = [Platform.BINARY_SENSOR, Platform.EVENT, Platform.SENSOR]
 
+# Entity unique IDs are "<entry unique ID>_<key>"; see _async_migrate_unique_ids.
+ENTITY_KEYS = ("service_alert", "long_term_problem", "alert", "next_departure")
+
 CONF_ROUTE_ID = "route_id"
 CONF_DIRECTION_ID = "direction_id"
 CONF_STOP_ID = "stop_id"

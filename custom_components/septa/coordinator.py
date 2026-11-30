@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -109,6 +110,23 @@ def describe_alert(alert: Alert, now: datetime) -> dict[str, Any]:
         "end": end.isoformat() if end else None,
         "long_term": is_long_term(alert, now),
     }
+
+
+def missing_from_catalog(catalog: Catalog, data: Mapping[str, Any]) -> str | None:
+    """What a config entry refers to that the catalog no longer has, if anything.
+
+    The catalog follows SEPTA's GTFS releases, which sometimes rename or drop
+    routes (as in 2025, when the trolleys and subway lines were renumbered).
+    """
+    route = catalog.routes.get(data[CONF_ROUTE_ID])
+    if route is None:
+        return f"route {data[CONF_ROUTE_ID]}"
+    if not any(d.id == data[CONF_DIRECTION_ID] for d in route.directions):
+        return f"direction {data[CONF_DIRECTION_ID]} of route {route.short_name}"
+    for key in (CONF_STOP_ID, CONF_ORIGIN_STOP_ID, CONF_DESTINATION_STOP_ID):
+        if key in data and data[key] not in catalog.stops:
+            return f"stop {data[key]}"
+    return None
 
 
 @dataclass(frozen=True)
