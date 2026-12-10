@@ -1,9 +1,8 @@
 version: 2
 updates:
   # Commit prefixes follow release impact: release-please cuts a release for
-  # chore, but not for build or ci. Runtime dependencies are part of the
-  # published package, so they release; dev dependencies and workflow actions
-  # don't.
+  # chore, but not for build or ci. Runtime dependencies ship in the HACS
+  # release, so they release; dev dependencies and workflow actions don't.
   #
   # Minor and patch updates are grouped per ecosystem and dependency type, so
   # each group keeps one prefix and a week's updates run CI once per group
