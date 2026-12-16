@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.1](https://github.com/zackwag/ha-septa/compare/v0.4.0...v0.4.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **deps:** bump septa-api to 0.4.1 ([#15](https://github.com/zackwag/ha-septa/issues/15)) ([3a021be](https://github.com/zackwag/ha-septa/commit/3a021bee3476211c957fa920be65a1c9abe8b325))
+
 ## [0.4.0](https://github.com/zackwag/ha-septa/compare/v0.3.0...v0.4.0) (2026-11-30)
 
 
