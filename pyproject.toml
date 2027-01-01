@@ -24,6 +24,8 @@ test = [
     # whenever CI's Python is older than the latest release needs.
     # Dependabot bumps it.
     "pytest-homeassistant-custom-component==0.13.375",
+    # habluetooth 10 dropped util.recover_adapter, which phcc's mock_bluetooth_adapters fixture still patches; unpin (and drop the ignore in .github/dependabot.yml) once phcc catches up.
+    "habluetooth==9.0.0",
 ]
 
 [tool.ruff]
